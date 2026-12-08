@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { format } from 'date-fns';
+import { parseServerDate } from '@utils/date';
 import customAxios from '@axios/customAxios';
 import { API_PREFIX } from '@env';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -159,7 +160,7 @@ const TicketDetailScreen = ({ navigation, route }: any) => {
                       <Text style={styles.dateText}>
                         {ticket
                           ? format(
-                              new Date(ticket?.created_at),
+                              parseServerDate(ticket.created_at),
                               'yyyy년 M월 d일',
                             )
                           : formattedDate}

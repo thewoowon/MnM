@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
+  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -22,6 +22,8 @@ import { theme } from '@contexts/theme';
 import BaseInput from '@components/atoms/inputs/BaseInput';
 import { useForm } from '@contexts/FormContext';
 import { BookMarkIcon, ProfileIcon, RightArrowIcon } from '@components/Icons';
+import { useToast } from '@contexts/ToastContext';
+import { localDateString } from '@utils/date';
 
 const MainScreen = ({ navigation, route }: any) => {
   const { colors } = useTheme();
@@ -31,62 +33,60 @@ const MainScreen = ({ navigation, route }: any) => {
   // YYYY년 M월 d일
   const formattedDate = format(new Date(), 'yyyy년 M월 d일');
 
-  const saveContent = async () => {
+  const today = localDateString();
+  const draftKey = `diaryDraft:${today}`;
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showToast } = useToast();
+  const hasContents = contents.trim().length > 0;
+
+  /** 임시 저장: 오늘 날짜 키로 기기에 저장 (다음에 들어오면 복원) */
+  const saveDraft = async () => {
     try {
-      await AsyncStorage.setItem('savedContent', contents);
+      await AsyncStorage.setItem(draftKey, contents);
+      showToast('임시 저장했어요.', 'success');
     } catch (error) {
-      console.error('Error saving content:', error);
+      showToast('임시 저장에 실패했어요.', 'error');
     }
   };
 
+  /** 오늘 쓴 일기 불러오기: 서버에 저장된 일기 → 없으면 임시 저장본 */
   const loadContent = async () => {
+    let saved = '';
     try {
-      // 오늘 작성한 일기 불러오기
-      // /api/v1/diaries/today
-      const response = await customAxios.get(`${API_PREFIX}/diaries/today`);
-
-      // {
-      //   "content": "string",
-      //   "purpose": "string",
-      //   "mood": "string",
-      //   "diary_date": "2025-12-06",
-      //   "id": 0,
-      //   "user_id": 0,
-      //   "created_at": "2025-12-06T12:12:44.995Z",
-      //   "updated_at": "2025-12-06T12:12:44.995Z"
-      // }
-
-      if (response.data && response.data.content) {
-        setContents(response.data.content);
-      }
+      // 서버의 "today"는 서버 시간(UTC) 기준이라 한국 아침에 어제 일기가 나온다.
+      // 기기 날짜로 조회한다.
+      const response = await customAxios.get(
+        `${API_PREFIX}/diaries/date/${today}`,
+      );
+      saved = response.data?.content ?? '';
     } catch (error) {
-      // 오늘 작성한 일기 없는 것임.
-      console.error('Error loading content:', error);
+      // 404: 오늘 저장한 일기 없음
     }
-  };
-
-  const saveDiary = async () => {
-    try {
-      // {
-      //   "content": "string",
-      //   "diary_date": "2025-12-07"
-      // }
-      await customAxios.post(`${API_PREFIX}/diaries/`, {
-        content: contents,
-        diary_date: format(new Date(), 'yyyy-MM-dd'),
-      });
-    } catch (error) {
-      // 이미 오늘 일기 작성한 경우 등
-      // 그냥 무시
-      console.error('Error saving diary:', error);
+    if (!saved) {
+      saved = (await AsyncStorage.getItem(draftKey).catch(() => null)) ?? '';
+    }
+    // 불러오는 사이 사용자가 이미 입력을 시작했다면 덮어쓰지 않는다
+    if (saved) {
+      setContents(current => (current ? current : saved));
     }
   };
 
   const nextStep = async () => {
-    // 저장된 일기 내용을 Context에 저장
-    // POST => /api/v1/diaries/
-    await saveDiary();
-
+    if (!hasContents || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      // 같은 날 다시 저장하면 서버가 내용을 수정한다
+      await customAxios.post(`${API_PREFIX}/diaries/`, {
+        content: contents,
+        diary_date: today,
+      });
+      await AsyncStorage.removeItem(draftKey).catch(() => {});
+    } catch (error) {
+      showToast('일기를 저장하지 못했어요. 다시 시도해주세요.', 'error');
+      setIsSubmitting(false);
+      return;
+    }
+    setIsSubmitting(false);
     setForm({ ...form, diary: contents });
     navigation.navigate('MainSelectScreen');
   };
@@ -94,6 +94,7 @@ const MainScreen = ({ navigation, route }: any) => {
   useEffect(() => {
     loadContent();
     resetForm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetForm]);
 
   return (
@@ -133,7 +134,7 @@ const MainScreen = ({ navigation, route }: any) => {
             <Pressable
               onPress={() =>
                 navigation.navigate('MyPage', {
-                  screen: 'MainScreen',
+                  screen: 'MyPageScreen',
                 })
               }
             >
@@ -232,26 +233,31 @@ const MainScreen = ({ navigation, route }: any) => {
                 paddingHorizontal: 20,
                 paddingVertical: 10,
                 gap: 6,
-                backgroundColor:
-                  contents.length === 0 ? 'transparent' : '#E03A31',
+                backgroundColor: hasContents ? '#E03A31' : 'transparent',
               }}
-              disabled={contents.length === 0}
+              disabled={!hasContents || isSubmitting}
               onPress={nextStep}
             >
-              <Text
-                style={{
-                  color: contents.length === 0 ? '#737373' : '#FFFFFF',
-                  fontSize: 14,
-                  fontFamily: 'GalmuriMono9',
-                }}
-              >
-                티켓
-              </Text>
-              <RightArrowIcon
-                color={contents.length === 0 ? '#737373' : '#FFFFFF'}
-              />
+              {isSubmitting ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  <Text
+                    style={{
+                      color: hasContents ? '#FFFFFF' : '#737373',
+                      fontSize: 14,
+                      fontFamily: 'GalmuriMono9',
+                    }}
+                  >
+                    티켓
+                  </Text>
+                  <RightArrowIcon
+                    color={hasContents ? '#FFFFFF' : '#737373'}
+                  />
+                </>
+              )}
             </Pressable>
-            {contents.length > 0 && (
+            {hasContents && (
               <Pressable
                 style={{
                   flexDirection: 'row',
@@ -260,30 +266,13 @@ const MainScreen = ({ navigation, route }: any) => {
                   paddingHorizontal: 20,
                   paddingVertical: 10,
                   gap: 6,
-                  backgroundColor:
-                    contents.length === 0 ? 'transparent' : '#1C1917',
+                  backgroundColor: '#1C1917',
                 }}
-                disabled={contents.length === 0}
-                onPress={() => {
-                  // 로컬 저장
-                  saveContent();
-                  Alert.alert(
-                    '임시 저장 완료',
-                    '입력하신 내용이 임시 저장되었습니다.',
-                    [
-                      {
-                        text: '확인',
-                        onPress: () => {
-                          return;
-                        },
-                      },
-                    ],
-                  );
-                }}
+                onPress={saveDraft}
               >
                 <Text
                   style={{
-                    color: contents.length === 0 ? '#737373' : '#FFFFFF',
+                    color: '#FFFFFF',
                     fontSize: 14,
                     fontFamily: 'GalmuriMono9',
                   }}

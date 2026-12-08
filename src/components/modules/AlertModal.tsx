@@ -60,7 +60,7 @@ const AlertModal = ({visible, message, onConfirm}: AlertModalProps) => {
                 letterSpacing: -0.5,
                 color: scale.gray.gray4,
               }}>
-              서비스 이용을 위해 로그인을 해주세요.
+              {message || '서비스 이용을 위해 로그인을 해주세요.'}
             </Text>
           </View>
           <View
@@ -76,7 +76,7 @@ const AlertModal = ({visible, message, onConfirm}: AlertModalProps) => {
                 width: '100%',
               }}
               textStyle={{
-                color: '#000000',
+                color: '#FFFFFF',
               }}
             />
           </View>

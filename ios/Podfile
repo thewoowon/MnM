@@ -17,9 +17,6 @@ end
 target 'MovieAndMe' do
   config = use_native_modules!
 
-  # Manually add react-native-perf-hud
-  pod 'react-native-perf-hud', :path => '../node_modules/react-native-perf-hud'
-
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.
@@ -33,5 +30,20 @@ target 'MovieAndMe' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # 일부 라이브러리의 resource bundle 타깃이 iOS 12/13을 지정하고 있어
+    # 최신 Xcode(최소 15.0 지원)에서 빌드가 실패한다. 앱 최소 버전에 맞춘다.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_config|
+        if build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < min_ios_version_supported.to_f
+          build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_ios_version_supported
+        end
+        # RN 0.82에 포함된 fmt가 최신 Xcode의 C++20 consteval 검사에서 컴파일되지 않는다.
+        # fmt 타깃만 C++17로 빌드해 consteval 경로를 피한다. (RN 업그레이드 시 제거 가능)
+        if target.name == 'fmt'
+          build_config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+        end
+      end
+    end
   end
 end

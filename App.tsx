@@ -3,6 +3,7 @@ import GoogleAuthModule from '@thewoowon/google-rn';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AlertModal } from '@components/modules';
+import ForceUpdateGate from '@components/modules/ForceUpdateGate';
 import { AuthProvider, ThemeProvider } from '@contexts/index';
 import { ToastProvider } from '@contexts/ToastContext';
 import { ModalProvider, useModal } from '@contexts/ModalContext';
@@ -97,8 +98,10 @@ export default function App() {
         <AuthProvider>
           <ThemeProvider>
             <ModalProvider>
-              <AppContent />
-              <GlobalModalRenderer />
+              <ForceUpdateGate>
+                <AppContent />
+                <GlobalModalRenderer />
+              </ForceUpdateGate>
             </ModalProvider>
           </ThemeProvider>
         </AuthProvider>

@@ -34,6 +34,7 @@ const PUBLIC_PATHS = [
   '/auth/apple',
   '/auth/token/reissue',
   '/users/verify',
+  '/app/version',
 ];
 
 customAxios.interceptors.request.use(async config => {

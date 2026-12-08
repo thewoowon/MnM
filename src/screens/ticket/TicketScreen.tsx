@@ -2,7 +2,6 @@ import {
   LeftArrowIcon,
   MenuIcon,
   RightArrowIcon,
-  XIcon,
   ImageIcon,
   BetweenIcon,
 } from '@components/Icons';
@@ -38,7 +37,7 @@ import Svg, {
 } from 'react-native-svg';
 
 const TicketScreen = ({ navigation, route }: any) => {
-  const { colors, scale } = useTheme();
+  const { colors } = useTheme();
   const [allTickets, setAllTickets] = useState<Ticket[]>([]);
   const [displayType, setDisplayType] = useState<'image' | 'list'>('list');
   const [year, setYear] = useState(new Date().getFullYear());

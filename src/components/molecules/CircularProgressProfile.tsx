@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Image, Pressable } from 'react-native';
+import { View, StyleSheet, Image, Pressable } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import Animated, {
   useSharedValue,
@@ -35,7 +35,7 @@ const CircularProgressProfile = ({
       duration,
       easing: Easing.out(Easing.ease),
     });
-  }, [progress]);
+  }, [progress, duration, animatedProgress]);
 
   const animatedProps = useAnimatedProps(() => {
     const strokeDashoffset = circumference * (1 - animatedProgress.value);

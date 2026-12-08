@@ -7,7 +7,7 @@
       "@assets/*": ["./src/assets/*"],
       "@hooks/*": ["./src/hooks/*"],
       "@contexts/*": ["./src/contexts/*"],
-      "@navigation/*": ["./src/navigation/*"],
+      "@navigation/*": ["./src/navigations/*"],
       "@constants/*": ["./src/constants/*"],
       "@services/*": ["./src/services/*"],
       "@storage/*": ["./src/storage/*"],
@@ -15,7 +15,7 @@
     },
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"]
+    "types": ["node", "jest"]
   },
   "extends": "@react-native/typescript-config",
   "include": ["**/*.ts", "**/*.tsx", "index.d.ts"],

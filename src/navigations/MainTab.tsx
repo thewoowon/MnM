@@ -1,27 +1,15 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import {
-  createStackNavigator,
-  StackNavigationProp,
-} from '@react-navigation/stack';
+import { createStackNavigator } from '@react-navigation/stack';
 import { MainStack } from '../screens/main';
 import { TicketStack } from '../screens/ticket';
 import { MyPageStack } from '@screens/myPage';
-import {
-  HomeIcon,
-  HeartIcon,
-  MarkerIcon,
-  MyPageIcon,
-  OrderIcon,
-  HeartSolidIcon,
-} from '../components/Icons';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { HomeIcon, MyPageIcon } from '../components/Icons';
+import { Alert, StyleSheet, Text } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
-import { BottomTabBar } from '@react-navigation/bottom-tabs';
 import { useUser } from '@contexts/UserContext';
 import useAuth from '@hooks/useAuth';
 import { logout } from '@screens/auth/auth';
-import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 
 export type RootStackParamList = {
   Tabs: undefined;
@@ -62,72 +50,6 @@ const RootStack = createStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<TabsParamList>();
 const FullStack = createStackNavigator<FullScreenStackParamList>();
 
-const CustomTabBar = (props: any) => {
-  return <BottomTabBar {...props} />;
-};
-
-// 탭바를 숨길 자식 스크린들의 이름(스택 안의 screen name)
-const HIDE_TABBAR_ON: Record<string, true> = {
-  MainDetailScreen: true,
-};
-
-function getDeepFocusedRouteNameFromState(state: any): string | undefined {
-  console.log('getDeepFocusedRouteNameFromState', state);
-  // 활성 탭
-  let current = state?.routes?.[state.index];
-  let nested = current?.state;
-
-  // 탭 → (스택) → (더 깊은 네비게이터 …) 끝까지 내려감
-  while (nested && nested.index != null) {
-    current = nested.routes[nested.index];
-    nested = current?.state;
-  }
-  return current?.name; // 최하위 포커스 스크린 이름
-}
-
-function shouldHideByState(state: any) {
-  const leafName = getDeepFocusedRouteNameFromState(state);
-  return !!leafName && !!HIDE_TABBAR_ON[leafName];
-}
-
-const VISIBLE_TABBAR = {
-  height: 90,
-  paddingTop: 7,
-  backgroundColor: '#fff',
-} as const;
-
-const HIDDEN_TABBAR = {
-  display: 'none',
-  height: 0,
-  borderTopWidth: 0,
-  elevation: 0,
-  backgroundColor: 'transparent',
-} as const;
-
-// route에서 "가장 깊은" 포커스 스크린 이름 가져오기 (fallback 포함)
-function getLeafRouteName(route: any): string | undefined {
-  // 1단계: 보통은 이걸로 충분
-  let name = getFocusedRouteNameFromRoute(route);
-
-  // 추가: 더 깊은 네비게이터가 중첩된 경우를 대비해 state를 타고 내려감
-  // (route.state는 있을 수도, 없을 수도)
-  let cur: any = route?.state?.routes?.[route.state.index];
-  while (cur?.state && cur.state.index != null) {
-    const next = cur.state.routes[cur.state.index];
-    name = next?.name ?? name;
-    cur = next;
-  }
-
-  // 초기 탭 루트일 때는 name이 undefined일 수 있으므로 빈문자 방지
-  return name;
-}
-
-function getTabBarStyleByRoute(route: any) {
-  const leaf = getLeafRouteName(route) ?? '';
-  if (leaf && HIDE_TABBAR_ON[leaf]) return HIDDEN_TABBAR;
-  return VISIBLE_TABBAR;
-}
-
 const MainTab = () => {
   const { scale } = useTheme();
   const { isGuest } = useUser();
@@ -136,21 +58,9 @@ const MainTab = () => {
   return (
     <Tabs.Navigator
       sceneContainerStyle={{ backgroundColor: '#fff' }}
-      screenOptions={({ route }: { route: any }) => ({
+      screenOptions={() => ({
         headerShown: false,
         tabBarStyle: { display: 'none' },
-        // safeAreaInsets:
-        //   getLeafRouteName(route) && HIDE_TABBAR_ON[getLeafRouteName(route)!]
-        //     ? {bottom: 0}
-        //     : undefined,
-        // sceneContainerStyle:
-        //   getLeafRouteName(route) && HIDE_TABBAR_ON[getLeafRouteName(route)!]
-        //     ? {backgroundColor: '#fff', paddingBottom: 0}
-        //     : {backgroundColor: '#fff'},
-        // tabBarBackground:
-        //   getLeafRouteName(route) && HIDE_TABBAR_ON[getLeafRouteName(route)!]
-        //     ? undefined
-        //     : () => <View style={{flex: 1, backgroundColor: '#fff'}} />,
         tabBarHideOnKeyboard: true,
         tabBarItemStyle: {
           display: 'flex',

@@ -1,5 +1,5 @@
-import React, {createContext, useState, useEffect, useContext} from 'react';
-import {Platform, Alert} from 'react-native';
+import React, { createContext, useState, useContext } from 'react';
+import { Platform, Alert } from 'react-native';
 import {
   check,
   request,
@@ -7,7 +7,6 @@ import {
   PermissionStatus,
   RESULTS,
   openSettings,
-  requestLocationAccuracy,
 } from 'react-native-permissions';
 
 type PermissionContextType = {
@@ -20,7 +19,11 @@ const PermissionContext = createContext<PermissionContextType>({
   fetchPermission: async () => 'denied',
 });
 
-export const PermissionProvider = ({children}: {children: React.ReactNode}) => {
+export const PermissionProvider = ({
+  children,
+}: {
+  children: React.ReactNode;
+}) => {
   const [locationPermission, setLocationPermission] =
     useState<PermissionStatus>('denied');
 
@@ -42,8 +45,8 @@ export const PermissionProvider = ({children}: {children: React.ReactNode}) => {
           '위치 서비스 사용',
           '위치서비스를 사용할 수 없습니다. \n설정에서 위치 서비스를 허용해주세요.',
           [
-            {text: '취소', style: 'cancel'},
-            {text: '설정으로 이동', onPress: () => openSettings()},
+            { text: '취소', style: 'cancel' },
+            { text: '설정으로 이동', onPress: () => openSettings() },
           ],
         );
       }
@@ -53,8 +56,8 @@ export const PermissionProvider = ({children}: {children: React.ReactNode}) => {
         '권한 필요',
         '위치 권한이 차단되어 있습니다. 설정에서 권한을 허용해주세요.',
         [
-          {text: '취소', style: 'cancel'},
-          {text: '설정으로 이동', onPress: () => openSettings()},
+          { text: '취소', style: 'cancel' },
+          { text: '설정으로 이동', onPress: () => openSettings() },
         ],
       );
     } else {
@@ -68,7 +71,8 @@ export const PermissionProvider = ({children}: {children: React.ReactNode}) => {
       value={{
         locationPermission,
         fetchPermission,
-      }}>
+      }}
+    >
       {children}
     </PermissionContext.Provider>
   );

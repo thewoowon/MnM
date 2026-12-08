@@ -1,12 +1,5 @@
-import {
-  Pressable,
-  StyleProp,
-  Text,
-  TextStyle,
-  View,
-  ViewStyle,
-} from 'react-native';
-import {useTheme} from '../../../contexts/ThemeContext';
+import { Pressable, StyleProp, Text, TextStyle, ViewStyle } from 'react-native';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 type TagProps = {
   label: string;
@@ -27,7 +20,7 @@ export const Tag = ({
   selectedBackgroundColor,
   selectedTextColor,
 }: TagProps) => {
-  const {colors, spacing, borderRadius} = useTheme();
+  const { colors, spacing, borderRadius } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -44,13 +37,15 @@ export const Tag = ({
           borderColor: colors.primary,
           borderWidth: 1,
         },
-      ]}>
+      ]}
+    >
       <Text
         style={[
-          {color: 'white', fontSize: 12},
+          { color: 'white', fontSize: 12 },
           textStyle || {},
-          selected && {color: selectedTextColor},
-        ]}>
+          selected && { color: selectedTextColor },
+        ]}
+      >
         {label}
       </Text>
     </Pressable>

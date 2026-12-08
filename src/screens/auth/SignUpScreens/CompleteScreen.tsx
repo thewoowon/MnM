@@ -4,7 +4,6 @@ import useAuth from '@hooks/useAuth';
 import React from 'react';
 import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
 
 const CompleteScreen = ({ navigation, route }: any) => {
   const { setIsAuthenticated } = useAuth();

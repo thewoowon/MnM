@@ -216,7 +216,7 @@ const ImageMaskViewer = ({ movie }: ImageMaskViewerProps) => {
                   backgroundColor: 'black',
                   marginVertical: 16,
                 }}
-              ></View>
+              />
               <ScrollView
                 style={{
                   flex: 1,

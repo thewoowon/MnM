@@ -1,7 +1,6 @@
 import customAxios from '@axios/customAxios';
-import {getAccessToken} from '../../screens/auth/auth/token';
-import {API_PREFIX} from '@env';
-import {useQuery} from '@tanstack/react-query';
+import { API_PREFIX } from '@env';
+import { useQuery } from '@tanstack/react-query';
 
 export const useMe = () => {
   return useQuery({

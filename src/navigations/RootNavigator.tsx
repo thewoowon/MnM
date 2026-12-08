@@ -1,65 +1,71 @@
 import React, { useEffect } from 'react';
+import { View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import AuthStack from './AuthStack'; // 인증 스택
 import MainTab from './MainTab'; // 메인 스택
 import { useAuth } from '../hooks';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-// App.tsx 또는 Root.tsx 등 진입점
-
 import { useModal } from '@contexts/ModalContext';
 import customAxios, { setAuthFailureHandler } from '@axios/customAxios';
 import { useUser } from '@contexts/UserContext';
+import { logout } from '@screens/auth/auth';
 import { API_PREFIX } from '@env';
 
 const RootNavigator = () => {
-  const { isAuthenticated, setIsAuthenticated } = useAuth(); // AuthContext에서 상태 가져오기
-  const { user, setUser } = useUser();
-  const modal = useModal(); // 모달 컨텍스트 사용
+  const { isAuthenticated, isInitializing, setIsAuthenticated } = useAuth();
+  const { user, setUser, resetUser } = useUser();
+  const { showModal } = useModal();
+  const queryClient = useQueryClient();
 
-  type NavigationProp = StackNavigationProp<{
-    Main: { screen: 'MainScreen' };
-  }>;
-  const navigation = useNavigation<NavigationProp>();
-
+  // 로그인되면 내 정보를 불러오고, 로그아웃되면 이전 계정의 상태를 모두 비운다
   useEffect(() => {
-    const redirectBasedOnRole = async () => {
-      console.log('isAuthenticated changed:', isAuthenticated);
-      console.log('Current user:', user);
-      if (isAuthenticated && !user) {
-        try {
-          const res = await customAxios.get(`${API_PREFIX}/users/me`);
-          console.log('Fetched user data:', res.data);
-          setUser({
-            email: res.data.data.email,
-            name: res.data.data.name,
-            photoUrl: res.data.data.profile_pic,
-          });
+    if (!isAuthenticated) {
+      resetUser();
+      queryClient.clear();
+      return;
+    }
+    if (user) {
+      return;
+    }
 
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'Tabs', params: { screen: 'MainScreen' } }],
-          });
-        } catch (error) {
-          console.error('Failed to fetch user data:', error);
-          setIsAuthenticated(false);
-        }
-      } else if (isAuthenticated && user) {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'Tabs', params: { screen: 'MainScreen' } }],
-        });
-      }
+    let cancelled = false;
+    customAxios
+      .get(`${API_PREFIX}/users/me`)
+      .then(res => {
+        if (cancelled) return;
+        const me = res.data.data;
+        setUser({ email: me.email, name: me.name, photoUrl: me.profile_pic });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        console.warn('[Root] failed to fetch my info');
+        setIsAuthenticated(false);
+      });
+    return () => {
+      cancelled = true;
     };
-    redirectBasedOnRole();
-  }, [isAuthenticated, user]);
+  }, [
+    isAuthenticated,
+    user,
+    setUser,
+    resetUser,
+    setIsAuthenticated,
+    queryClient,
+  ]);
 
+  // 토큰 재발급까지 실패하면: 토큰 삭제 후 로그인 화면으로
   useEffect(() => {
     setAuthFailureHandler(() => {
-      modal.showModal('세션이 만료되었습니다. 다시 로그인해주세요.', () => {
+      showModal('세션이 만료되었습니다. 다시 로그인해주세요.', async () => {
+        await logout().catch(() => {});
         setIsAuthenticated(false);
       });
     });
-  }, []);
+  }, [showModal, setIsAuthenticated]);
+
+  if (isInitializing) {
+    // 저장된 토큰 확인 중: 로그인 화면이 깜빡이지 않도록 배경만 보여준다
+    return <View style={{ flex: 1, backgroundColor: '#1C1917' }} />;
+  }
 
   return isAuthenticated ? <MainTab /> : <AuthStack />;
 };

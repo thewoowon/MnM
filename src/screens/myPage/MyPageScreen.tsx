@@ -1,13 +1,11 @@
 import { RightChevronIcon } from '@components/Icons';
-import CircularProgressProfile from '@components/molecules/CircularProgressProfile';
 import { useTheme } from '@contexts/ThemeContext';
 import useAuth from '@hooks/useAuth';
 import { confirm } from '@utils/confirm';
-import React, { use, useState } from 'react';
+import React from 'react';
 import {
   Alert,
   Image,
-  Linking,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -15,7 +13,6 @@ import {
   View,
 } from 'react-native';
 import { logout } from '@screens/auth/auth';
-import { useQuery } from '@tanstack/react-query';
 import customAxios from '@axios/customAxios';
 import { API_PREFIX } from '@env';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +27,13 @@ const MyPageScreen = ({ navigation, route }: any) => {
   const deleteAccount = async () => {
     const response = await customAxios.delete(`${API_PREFIX}/users/me`);
     return response.data;
+  };
+
+  const signOut = async () => {
+    // 서버의 refresh token 무효화 (실패해도 기기에서는 로그아웃 진행)
+    await customAxios.post(`${API_PREFIX}/auth/logout`).catch(() => {});
+    await logout().catch(() => {});
+    setIsAuthenticated(false);
   };
 
   return (
@@ -100,8 +104,7 @@ const MyPageScreen = ({ navigation, route }: any) => {
                 '로그아웃 하시겠습니까?',
               );
               if (result) {
-                await logout();
-                setIsAuthenticated(false);
+                await signOut();
               }
             }}
           >
@@ -115,12 +118,19 @@ const MyPageScreen = ({ navigation, route }: any) => {
                 '회원탈퇴',
                 '정말 회원탈퇴 하시겠습니까?',
               );
-              if (result) {
+              if (!result) return;
+              try {
                 await deleteAccount();
-                Alert.alert('회원탈퇴가 완료되었습니다.');
-                await logout();
-                setIsAuthenticated(false);
+              } catch {
+                Alert.alert(
+                  '회원탈퇴에 실패했습니다.',
+                  '잠시 후 다시 시도해주세요.',
+                );
+                return;
               }
+              Alert.alert('회원탈퇴가 완료되었습니다.');
+              await logout().catch(() => {});
+              setIsAuthenticated(false);
             }}
           >
             <Text style={styles.listText}>회원탈퇴</Text>

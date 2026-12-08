@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  ReactNode,
+} from 'react';
 
 type Form = {
   diary?: string | undefined;
@@ -16,13 +22,13 @@ const FormContext = createContext<FormContextType | undefined>(undefined);
 export const FormProvider = ({ children }: { children: ReactNode }) => {
   const [form, setFormState] = useState<Form | null>(null);
 
-  const setForm = (form: Form) => {
-    setFormState(form);
-  };
+  const setForm = useCallback((next: Form) => {
+    setFormState(next);
+  }, []);
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setFormState(null);
-  };
+  }, []);
 
   return (
     <FormContext.Provider value={{ form, setForm, resetForm }}>

@@ -1,44 +1,30 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
-  ImageSourcePropType,
   Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   View,
-  Animated,
-  NativeSyntheticEvent,
-  NativeScrollEvent,
-  FlatList,
-  ActivityIndicator,
-  InteractionManager,
-  Modal,
   KeyboardAvoidingView,
-  Platform,
   TouchableWithoutFeedback,
   Keyboard,
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
-import { Tag } from '../../components/atoms/tag/Tag';
-import { parseISO, format } from 'date-fns';
+import { format } from 'date-fns';
 import customAxios from '@axios/customAxios';
 import { API_PREFIX } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from '@react-navigation/native';
-import PrimaryButton from '@components/atoms/buttons/PrimaryButton';
-import { useToast } from '@contexts/ToastContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Header from '@components/layout/Header';
 import { theme } from '@contexts/theme';
 import BaseInput from '@components/atoms/inputs/BaseInput';
 import { useForm } from '@contexts/FormContext';
 import { BookMarkIcon, ProfileIcon, RightArrowIcon } from '@components/Icons';
 
 const MainScreen = ({ navigation, route }: any) => {
-  const { colors, scale } = useTheme();
+  const { colors } = useTheme();
   const [contents, setContents] = useState<string>('');
   const { form, setForm, resetForm } = useForm();
 
@@ -108,7 +94,7 @@ const MainScreen = ({ navigation, route }: any) => {
   useEffect(() => {
     loadContent();
     resetForm();
-  }, []);
+  }, [resetForm]);
 
   return (
     <View

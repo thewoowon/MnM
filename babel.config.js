@@ -33,4 +33,10 @@ module.exports = {
     ],
     'react-native-worklets/plugin',
   ],
+  env: {
+    // 릴리스 번들에서는 console.* 를 모두 제거 (토큰·개인정보가 기기 로그에 남지 않도록)
+    production: {
+      plugins: ['transform-remove-console'],
+    },
+  },
 };

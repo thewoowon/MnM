@@ -3368,6 +3368,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"babel-plugin-transform-remove-console@npm:^6.9.4":
+  version: 6.9.4
+  resolution: "babel-plugin-transform-remove-console@npm:6.9.4"
+  checksum: 1123c3816c6f89c064752199c8796f30265d937f5d8e1e43d3837f1c0e87ed0e6bbd0afa6117ce021c8b93ec1de7154e158674bb22331c7ed6609d10121359df
+  languageName: node
+  linkType: hard
+
 "babel-preset-current-node-syntax@npm:^1.0.0":
   version: 1.2.0
   resolution: "babel-preset-current-node-syntax@npm:1.2.0"
@@ -7644,6 +7651,7 @@ __metadata:
     axios: ^1.13.2
     babel-loader: ^10.0.0
     babel-plugin-module-resolver: ^5.0.2
+    babel-plugin-transform-remove-console: ^6.9.4
     buffer: ^6.0.3
     crypto-browserify: ^3.12.1
     date-fns: ^4.1.0

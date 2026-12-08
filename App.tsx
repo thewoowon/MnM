@@ -1,25 +1,11 @@
 import React, { useEffect } from 'react';
-import {
-  Alert,
-  Button,
-  Image,
-  StatusBar,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import GoogleAuthModule, { useGoogleAuth } from '@thewoowon/google-rn';
+import GoogleAuthModule from '@thewoowon/google-rn';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { PerfMonitorProvider, useRenderCount } from 'react-native-perf-hud';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AlertModal } from '@components/modules';
 import { AuthProvider, ThemeProvider } from '@contexts/index';
-import { PermissionProvider } from '@contexts/PermissionContext';
 import { ToastProvider } from '@contexts/ToastContext';
 import { ModalProvider, useModal } from '@contexts/ModalContext';
-import { SessionProvider } from '@contexts/SessionContext';
 
 // Google OAuth 설정
 import {
@@ -52,20 +38,14 @@ const GOOGLE_REDIRECT_URI = redirectUri!;
 const queryClient = new QueryClient();
 
 function AppContent() {
-  const result = useGoogleAuth();
-  const { user, loading, signIn, signOut, isAuthenticated, getAccessToken } =
-    useGoogleAuth();
-
-  const render = useRenderCount('AppContent');
-
   useEffect(() => {
     // Google OAuth 설정 (앱 시작시 한번만)
     GoogleAuthModule.configure({
       clientId: GOOGLE_CLIENT_ID,
       redirectUri: GOOGLE_REDIRECT_URI,
       scopes: ['openid', 'profile', 'email'],
-    }).catch((error: Error) => {
-      console.error('[App] Google Auth configuration failed:', error);
+    }).catch(() => {
+      console.warn('[App] Google Auth configuration failed');
     });
   }, []);
 
@@ -111,21 +91,15 @@ function AppContent() {
 }
 
 export default function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AuthProvider>
           <ThemeProvider>
-            <PermissionProvider>
-              <ModalProvider>
-                <SessionProvider>
-                  <AppContent />
-                  <GlobalModalRenderer />
-                </SessionProvider>
-              </ModalProvider>
-            </PermissionProvider>
+            <ModalProvider>
+              <AppContent />
+              <GlobalModalRenderer />
+            </ModalProvider>
           </ThemeProvider>
         </AuthProvider>
       </ToastProvider>

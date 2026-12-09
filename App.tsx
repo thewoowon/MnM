@@ -4,6 +4,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AlertModal } from '@components/modules';
 import ForceUpdateGate from '@components/modules/ForceUpdateGate';
+import CrashFallback from '@components/modules/CrashFallback';
+import { initMonitoring, Sentry } from '@utils/monitoring';
 import { AuthProvider, ThemeProvider } from '@contexts/index';
 import { ToastProvider } from '@contexts/ToastContext';
 import { ModalProvider, useModal } from '@contexts/ModalContext';
@@ -35,6 +37,8 @@ const redirectUri = Platform.select({
 
 const GOOGLE_CLIENT_ID = clientId!;
 const GOOGLE_REDIRECT_URI = redirectUri!;
+
+initMonitoring();
 
 const queryClient = new QueryClient();
 
@@ -91,8 +95,9 @@ function AppContent() {
   );
 }
 
-export default function App() {
+function App() {
   return (
+    <Sentry.ErrorBoundary fallback={CrashFallback}>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AuthProvider>
@@ -107,8 +112,11 @@ export default function App() {
         </AuthProvider>
       </ToastProvider>
     </QueryClientProvider>
+    </Sentry.ErrorBoundary>
   );
 }
+
+export default Sentry.wrap(App);
 
 // GlobalModalRenderer.tsx
 const GlobalModalRenderer = () => {

@@ -6,6 +6,7 @@ declare module '@env' {
   export const ANDROID_GOOGLE_CLIENT_ID: string;
   export const ANDROID_GOOGLE_REDIRECT_URI: string;
   export const API_PREFIX: string;
+  export const SENTRY_DSN: string | undefined;
 }
 
 declare module '*.svg' {

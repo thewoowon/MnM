@@ -111,8 +111,6 @@ const TicketScreen = ({ navigation, route }: any) => {
     >
       <StatusBar
         barStyle="dark-content"
-        backgroundColor="#6a51ae"
-        translucent={false}
       />
       {displayType === 'image' &&
         filteredTickets[currentImageIndex]?.movie?.url && (

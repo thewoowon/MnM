@@ -14,7 +14,7 @@ const AlertModal = ({visible, message, onConfirm}: AlertModalProps) => {
     <View>
       <Animated.View
         style={{
-          ...StyleSheet.absoluteFillObject,
+          ...StyleSheet.absoluteFill,
           backgroundColor: 'rgba(0,0,0,0.5)',
           zIndex: 2,
           display: visible ? 'flex' : 'none',

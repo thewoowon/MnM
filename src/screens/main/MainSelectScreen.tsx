@@ -74,8 +74,6 @@ const MainSelectScreen = ({ navigation, route }: any) => {
     >
       <StatusBar
         barStyle="dark-content"
-        backgroundColor={colors.primary}
-        translucent={false}
       />
       <SafeAreaView style={[styles.backgroundStyle]}>
         <Header title="" onPress={() => navigation.goBack()} isBack={true} />

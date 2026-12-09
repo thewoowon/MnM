@@ -1,5 +1,4 @@
 import {View, ViewStyle} from 'react-native';
-import {type FlexAlignType} from 'react-native';
 
 type RowProps = {
   children: React.ReactNode;
@@ -17,7 +16,7 @@ export const Row = ({
   justify = 'start',
 }: RowProps) => {
   const alignMap: {
-    [key: string]: FlexAlignType;
+    [key: string]: NonNullable<ViewStyle['alignItems']>;
   } = {
     center: 'center',
     start: 'flex-start',

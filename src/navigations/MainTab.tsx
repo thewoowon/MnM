@@ -13,42 +13,16 @@ import { logout } from '@screens/auth/auth';
 
 export type RootStackParamList = {
   Tabs: undefined;
-  FullScreens: undefined;
 };
 
 export type TabsParamList = {
   Main: undefined;
-  Favorites: undefined;
-  Map: undefined;
-  Order: undefined;
+  Ticket: undefined;
   MyPage: undefined;
-};
-
-export type FullScreenStackParamList = {
-  MainDetailScreen: undefined;
-  MainLocationScreen: undefined;
-  MainAddressScreen: undefined;
-  MainNoticeScreen: undefined;
-  MainPaymentScreen: undefined;
-  MainCompleteLayer1Screen: undefined;
-  MainCompleteLayer2Screen: undefined;
-  MainPortOneScreen: undefined;
-  MainSearchStoreScreen: undefined;
-  MainGuideLayer1Screen: undefined;
-  MainGuideLayer2Screen: undefined;
-  MainStoreReviewScreen: undefined;
-  OrderDetailScreen: undefined;
-  OrderReviewScreen: undefined;
-  OrderWriteScreen: undefined;
-  ReviewManagementScreen: undefined;
-  CustomerServiceScreen: undefined;
-  WithdrawalScreen: undefined;
-  EditProfileScreen: undefined;
 };
 
 const RootStack = createStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<TabsParamList>();
-const FullStack = createStackNavigator<FullScreenStackParamList>();
 
 const MainTab = () => {
   const { scale } = useTheme();
@@ -57,8 +31,8 @@ const MainTab = () => {
 
   return (
     <Tabs.Navigator
-      sceneContainerStyle={{ backgroundColor: '#fff' }}
       screenOptions={() => ({
+        sceneStyle: { backgroundColor: '#fff' },
         headerShown: false,
         tabBarStyle: { display: 'none' },
         tabBarHideOnKeyboard: true,
@@ -169,19 +143,10 @@ const MainTab = () => {
   );
 };
 
-function FullScreenStack() {
-  return (
-    <FullStack.Navigator screenOptions={{ headerShown: false }}>
-      {/* <FullStack.Screen name="MainDetailScreen" component={MainDetailScreen} /> */}
-    </FullStack.Navigator>
-  );
-}
-
 function RootNavigator() {
   return (
     <RootStack.Navigator screenOptions={{ headerShown: false }}>
       <RootStack.Screen name="Tabs" component={MainTab} />
-      <RootStack.Screen name="FullScreens" component={FullScreenStack} />
     </RootStack.Navigator>
   );
 }

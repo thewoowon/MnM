@@ -16,7 +16,7 @@ type InputProps = TextInputProps & {
   boxStyle?: StyleProp<ViewStyle>;
 };
 
-const BaseInput = forwardRef<TextInput, InputProps>(
+const BaseInput = forwardRef<React.ComponentRef<typeof TextInput>, InputProps>(
   ({ label, error, style, boxStyle, ...props }, ref) => {
     const { colors, spacing, borderRadius, fontSize } = useTheme();
     const [focused, setFocused] = useState(false);

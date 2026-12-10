@@ -61,8 +61,6 @@ const TicketDetailScreen = ({ navigation, route }: any) => {
     >
       <StatusBar
         barStyle="dark-content"
-        backgroundColor={colors.primary}
-        translucent={false}
       />
       {ticket?.movie?.url && (
         <Image

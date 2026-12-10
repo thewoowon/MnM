@@ -120,8 +120,6 @@ const MainResultScreen = ({ navigation, route }: any) => {
     >
       <StatusBar
         barStyle="dark-content"
-        backgroundColor={colors.primary}
-        translucent={false}
       />
       {response.movies[movieIndex]?.url && (
         <Image

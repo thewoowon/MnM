@@ -108,8 +108,6 @@ const MainScreen = ({ navigation, route }: any) => {
     >
       <StatusBar
         barStyle="dark-content"
-        backgroundColor={colors.primary}
-        translucent={false}
       />
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <SafeAreaView style={[styles.backgroundStyle]}>

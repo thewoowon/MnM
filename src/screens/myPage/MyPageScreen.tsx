@@ -47,8 +47,6 @@ const MyPageScreen = ({ navigation, route }: any) => {
     >
       <StatusBar
         barStyle="dark-content"
-        backgroundColor="#6a51ae"
-        translucent={false}
       />
       <SafeAreaView style={styles.backgroundStyle}>
         <Header

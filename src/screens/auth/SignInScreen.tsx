@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type ReactElement } from 'react';
+import React, { useState } from 'react';
 import {
   StatusBar,
   StyleSheet,
@@ -7,458 +7,95 @@ import {
   Platform,
   ScrollView,
   KeyboardAvoidingView,
-  Button,
-  Pressable,
-  Alert,
-  Image,
 } from 'react-native';
 import { useAuth } from '../../hooks';
 import SocialLoginButton from '@components/molecules/SocialLoginButton';
-import Icon from '@components/atoms/icon/Icon';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_PREFIX } from '@env';
-import customAxios from '@axios/customAxios';
-import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@contexts/ToastContext';
-import { login, logout } from '@screens/auth/auth';
-import {
-  uniqueNamesGenerator,
-  adjectives,
-  colors,
-  animals,
-} from 'unique-names-generator';
-import { theme } from '@contexts/theme';
-import { useUser } from '@contexts/UserContext';
+import { socialLogin, type SocialLoginResult } from '@screens/auth/auth';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import GoogleAuthModule, {
-  GoogleUser,
-  useGoogleAuth,
-} from '@thewoowon/google-rn';
+import GoogleAuthModule from '@thewoowon/google-rn';
 import { appleAuth } from '@invertase/react-native-apple-authentication';
 import { LogoTitleIcon } from '@components/Icons';
 
-const Gap = (): ReactElement => <View style={{ marginTop: 24 }} />;
-const ResponseJsonText = ({
-  json = {},
-  name,
-}: {
-  json?: object;
-  name: string;
-}): ReactElement => (
-  <View
-    style={{
-      padding: 12,
-      borderRadius: 16,
-      borderWidth: 1,
-      backgroundColor: '#242c3d',
-    }}
-  >
-    <Text style={{ fontSize: 20, fontWeight: 'bold', color: 'white' }}>
-      {name}
-    </Text>
-    <Text style={{ color: 'white', fontSize: 13, lineHeight: 20 }}>
-      {JSON.stringify(json, null, 4)}
-    </Text>
-  </View>
-);
+const isCancelError = (error: any) =>
+  error?.code === 'CANCELLED' || error?.code === appleAuth.Error.CANCELED;
 
-type IntroViewProps = {
-  result: string;
+/** Google 로그인 창을 띄우고, 받은 id_token으로 서버 로그인 */
+const signInWithGoogle = async (): Promise<SocialLoginResult> => {
+  const result = await GoogleAuthModule.signIn();
+  if (!result?.idToken) {
+    throw new Error('Google id_token을 받지 못했습니다.');
+  }
+  return socialLogin('google', { id_token: result.idToken });
 };
 
-function IntroView({ result }: IntroViewProps): React.ReactElement {
-  return (
-    <View style={styles.container}>
-      <ScrollView>
-        <Text>{result}</Text>
-        <View style={{ height: 100 }} />
-      </ScrollView>
-    </View>
+/** Apple 로그인 창을 띄우고, 받은 identityToken으로 서버 로그인 */
+const signInWithApple = async (): Promise<SocialLoginResult> => {
+  const response = await appleAuth.performRequest({
+    requestedOperation: appleAuth.Operation.LOGIN,
+    requestedScopes: [appleAuth.Scope.FULL_NAME, appleAuth.Scope.EMAIL],
+  });
+
+  if (!response.identityToken) {
+    throw new Error('Apple identityToken을 받지 못했습니다.');
+  }
+
+  const credentialState = await appleAuth.getCredentialStateForUser(
+    response.user,
   );
-}
+  if (credentialState !== appleAuth.State.AUTHORIZED) {
+    throw new Error('Apple 인증 상태가 유효하지 않습니다.');
+  }
 
-const SignInScreen = ({ navigation, route: _route }: any) => {
-  const { user, loading, signIn, signOut, isAuthenticated, getAccessToken } =
-    useGoogleAuth();
+  // 이름은 Apple이 최초 로그인 때만 준다. 서버는 신규 가입 시에만 사용한다.
+  const { fullName } = response;
+  const name = fullName
+    ? `${fullName.givenName || ''} ${fullName.familyName || ''}`.trim()
+    : '';
 
-  const signInWithApple = async () => {
+  return socialLogin('apple', {
+    identityToken: response.identityToken,
+    ...(name ? { name } : {}),
+  });
+};
+
+const SignInScreen = ({ navigation }: any) => {
+  const { showToast } = useToast();
+  const { setIsAuthenticated } = useAuth();
+  const [isSigningIn, setIsSigningIn] = useState(false);
+
+  const handleSignIn = async (provider: ProviderType) => {
+    if (isSigningIn) return;
+    setIsSigningIn(true);
     try {
-      const appleAuthRequestResponse = await appleAuth.performRequest({
-        requestedOperation: appleAuth.Operation.LOGIN,
-        requestedScopes: [appleAuth.Scope.FULL_NAME, appleAuth.Scope.EMAIL],
-      });
+      const { isNewUser } =
+        provider === 'APPLE'
+          ? await signInWithApple()
+          : await signInWithGoogle();
 
-      if (!appleAuthRequestResponse.identityToken) {
-        throw new Error('Apple Sign-In failed - No identity token');
-      }
-
-      // Apple에서 받은 데이터
-      const {
-        identityToken,
-        user: appleUserId,
-        email,
-        fullName,
-      } = appleAuthRequestResponse;
-
-      const credentialState = await appleAuth.getCredentialStateForUser(
-        appleUserId,
-      );
-
-      if (credentialState === appleAuth.State.AUTHORIZED) {
-        try {
-          console.log('Apple User Info:', {
-            appleUserId,
-            email,
-            fullName,
-            identityToken,
-          });
-
-          // Apple은 email을 최초 로그인시에만 제공
-          // 이후 로그인에서는 identityToken만 제공됨
-          if (email) {
-            // 최초 로그인 또는 email이 있는 경우
-            const verifyResponse = await verifyMutation({ email });
-            console.log('Verify Response:', verifyResponse);
-
-            if (verifyResponse.exists) {
-              // 기존 유저 로그인
-              await appleLoginMutation({
-                identityToken,
-                email,
-              });
-            } else {
-              // 신규 유저 회원가입
-              await appleSignUpMutation({
-                identityToken,
-                email,
-                name: fullName
-                  ? `${fullName.givenName || ''} ${
-                      fullName.familyName || ''
-                    }`.trim()
-                  : undefined,
-              });
-              navigation.navigate('SignUp');
-            }
-          } else {
-            // 재로그인 (email 정보 없음)
-            await appleLoginMutation({
-              identityToken,
-            });
-          }
-        } catch (error) {
-          console.error('Error during Apple social login flow:', error);
-          showToast(
-            '로그인 중 오류가 발생했습니다. 다시 시도해주세요.',
-            'error',
-          );
-        }
+      if (isNewUser) {
+        // 가입 완료 화면에서 setIsAuthenticated(true) 처리
+        navigation.navigate('SignUp');
       } else {
-        console.error('Apple login failed:', credentialState);
-        showToast('애플 로그인에 실패했습니다.', 'error');
+        setIsAuthenticated(true);
       }
     } catch (error: any) {
-      if (error.code === appleAuth.Error.CANCELED) {
-        console.log('User canceled Apple Sign in');
-      } else {
-        console.error('Apple Sign-In error:', error);
-        showToast('애플 로그인 중 오류가 발생했습니다.', 'error');
+      if (!isCancelError(error)) {
+        console.warn('[SignIn] failed:', provider, error?.code);
+        showToast('로그인 중 오류가 발생했습니다. 다시 시도해주세요.', 'error');
       }
-    }
-  };
-
-  const handleSignIn = async (name: ProviderType) => {
-    try {
-      if (name === 'APPLE') {
-        await signInWithApple();
-        return;
-      }
-      await signIn();
-    } catch (error) {
-      console.error('[App] Sign in error:', error);
-      Alert.alert('오류', '로그인에 실패했습니다.');
-    }
-  };
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      Alert.alert('성공', '로그아웃 되었습니다.');
-    } catch (error) {
-      console.error('[App] Sign out error:', error);
-      Alert.alert('오류', '로그아웃에 실패했습니다.');
-    }
-  };
-
-  const handleGetToken = async () => {
-    const token = await getAccessToken();
-    if (token) {
-      Alert.alert('Access Token', token.substring(0, 100) + '...');
-    } else {
-      Alert.alert('토큰 없음', '유효한 액세스 토큰이 없습니다.');
-    }
-  };
-
-  const { showToast } = useToast();
-  const [loginContext, setLoginContext] = useState<{
-    providerType: 'NAVER' | 'KAKAO' | 'GOOGLE' | 'APPLE' | 'NONE';
-    authCode: string;
-    name: string;
-    nickName: string;
-    phoneNumber: string;
-  }>({
-    providerType: 'NONE',
-    authCode: '',
-    nickName: '',
-    name: '',
-    phoneNumber: '',
-  });
-  const { setIsAuthenticated } = useAuth();
-  const { setIsGuest, setUser } = useUser();
-
-  const [result, setResult] = useState<string>('');
-
-  const [uniqueNickName, setUniqueNickName] = useState(() =>
-    uniqueNamesGenerator({
-      dictionaries: [adjectives, colors, animals],
-      separator: '-',
-      length: 3,
-      style: 'capital',
-    }),
-  );
-
-  // APPROVED, REJECTED, WAITING
-  const fetchMyInfo = async () => {
-    try {
-      const response = await customAxios.get(`${API_PREFIX}/users/me`);
-      if (response.status !== 200) {
-        throw new Error('Failed to fetch my info');
-      }
-
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching my info:', error);
-      showToast('내 정보 조회에 실패했습니다.', 'error');
-
-      return null;
-    }
-  };
-
-  // 기존 유저인지 아닌지 검증하는 mutation
-  const { mutateAsync: verifyMutation } = useMutation({
-    mutationFn: async (context: { email: string }) => {
-      const response = await customAxios.get(`${API_PREFIX}/users/verify`, {
-        params: {
-          email: context.email,
-        },
-      });
-
-      if (response.status !== 200) {
-        throw new Error('Failed to verify social login');
-      }
-
-      return response.data;
-    },
-  });
-
-  const { mutateAsync: loginMutation } = useMutation({
-    mutationFn: async ({ user }: { user: GoogleUser }) => {
-      if (!loginContext) {
-        throw new Error('Login context is required to update user role');
-      }
-
-      const response = await customAxios.post(`${API_PREFIX}/auth/google`, {
-        email: user.email,
-      });
-
-      if (response.status !== 200) {
-        throw new Error('Failed to login with social account');
-      }
-
-      console.log('Access token:', response.headers['authorization']);
-
-      await login({
-        access_token: response.headers['authorization'].replace('Bearer ', ''),
-        refresh_token: response.headers['refreshtoken'].replace(
-          'RefreshToken ',
-          '',
-        ),
-      });
-
-      return response.data;
-    },
-    onSuccess: () => {
-      console.log('Login successful');
-      setIsAuthenticated(true);
-    },
-    onError: error => {
-      console.error('Error during login:', error);
-      showToast('로그인에 실패했습니다. 다시 시도해주세요.', 'error');
-    },
-  });
-
-  const { mutateAsync: signUpMutation } = useMutation({
-    mutationFn: async ({ user }: { user: GoogleUser }) => {
-      if (!loginContext) {
-        throw new Error('Login context is required to update user role');
-      }
-
-      const response = await customAxios.post(`${API_PREFIX}/auth/google`, {
-        name: user.name,
-        email: user.email,
-        photoUrl: user.photoUrl,
-      });
-
-      if (response.status !== 200) {
-        throw new Error('Failed to login with social account');
-      }
-
-      console.log('Access token:', response.headers['authorization']);
-
-      await login({
-        access_token: response.headers['authorization'].replace('Bearer ', ''),
-        refresh_token: response.headers['refreshtoken'].replace(
-          'RefreshToken ',
-          '',
-        ),
-      });
-
-      return response.data;
-    },
-    onSuccess: () => {
-      console.log('Login successful');
-      // setIsAuthenticated(true);
-      // navigation.navigate('RegisterStore', {
-      //   screen: 'RegisterStoreStart',
-      // });
-    },
-    onError: error => {
-      console.error('Error during login:', error);
-      showToast('로그인에 실패했습니다. 다시 시도해주세요.', 'error');
-    },
-  });
-
-  const { mutateAsync: appleLoginMutation } = useMutation({
-    mutationFn: async ({
-      identityToken,
-      email,
-    }: {
-      identityToken: string;
-      email?: string;
-    }) => {
-      const response = await customAxios.post(`${API_PREFIX}/auth/apple`, {
-        identityToken,
-        email,
-      });
-
-      if (response.status !== 200) {
-        throw new Error('Failed to login with Apple account');
-      }
-
-      console.log('Apple Access token:', response.headers['authorization']);
-
-      await login({
-        access_token: response.headers['authorization'].replace('Bearer ', ''),
-        refresh_token: response.headers['refreshtoken'].replace(
-          'RefreshToken ',
-          '',
-        ),
-      });
-
-      return response.data;
-    },
-    onSuccess: () => {
-      console.log('Apple login successful');
-      setIsAuthenticated(true);
-    },
-    onError: error => {
-      console.error('Error during Apple login:', error);
-      showToast('애플 로그인에 실패했습니다. 다시 시도해주세요.', 'error');
-    },
-  });
-
-  const { mutateAsync: appleSignUpMutation } = useMutation({
-    mutationFn: async ({
-      identityToken,
-      email,
-      name,
-    }: {
-      identityToken: string;
-      email: string;
-      name?: string;
-    }) => {
-      const response = await customAxios.post(`${API_PREFIX}/auth/apple`, {
-        identityToken,
-        email,
-        name,
-      });
-
-      if (response.status !== 200) {
-        throw new Error('Failed to sign up with Apple account');
-      }
-
-      console.log('Apple Access token:', response.headers['authorization']);
-
-      await login({
-        access_token: response.headers['authorization'].replace('Bearer ', ''),
-        refresh_token: response.headers['refreshtoken'].replace(
-          'RefreshToken ',
-          '',
-        ),
-      });
-
-      return response.data;
-    },
-    onSuccess: () => {
-      console.log('Apple sign up successful');
-    },
-    onError: error => {
-      console.error('Error during Apple sign up:', error);
-      showToast('애플 회원가입에 실패했습니다. 다시 시도해주세요.', 'error');
-    },
-  });
-
-  const handleLoginButtonClick = async () => {
-    try {
-      if (!user) {
-        throw new Error('Google user information is missing after sign-in.');
-      }
-
-      console.log('Google User Info:', user);
-      // 2. 서버에 기존 유저인지 검증 요청
-      const verifyResponse = await verifyMutation({
-        email: user.email,
-      });
-      console.log('Verify Response:', verifyResponse);
-      if (verifyResponse.exists) {
-        // 3-1. 기존 유저라면 바로 로그인 처리
-        await loginMutation({ user });
-      } else {
-        await signUpMutation({ user });
-        navigation.navigate('SignUp');
-      }
-    } catch (error) {
-      console.error('Error during Google social login flow:', error);
-      showToast('로그인 중 오류가 발생했습니다. 다시 시도해주세요.', 'error');
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
   const socialLoginButton = (name: ProviderType) => {
     return (
       <View style={styles.socialLoginWrapper}>
-        <SocialLoginButton
-          name={name}
-          onPress={() => {
-            handleSignIn(name);
-          }}
-        />
+        <SocialLoginButton name={name} onPress={() => handleSignIn(name)} />
       </View>
     );
   };
-
-  useEffect(() => {
-    console.log('useEffect User info changed:', user);
-    if (user) handleLoginButtonClick();
-  }, [user]);
 
   return (
     <View style={styles.container}>
@@ -506,7 +143,7 @@ const SignInScreen = ({ navigation, route: _route }: any) => {
                     height: 1,
                     backgroundColor: '#525252',
                   }}
-                ></View>
+                />
                 <Text style={styles.description}>소셜로그인으로 계속하기</Text>
                 <View
                   style={{
@@ -514,7 +151,7 @@ const SignInScreen = ({ navigation, route: _route }: any) => {
                     height: 1,
                     backgroundColor: '#525252',
                   }}
-                ></View>
+                />
               </View>
               <View style={styles.socialLoginContainer}>
                 {socialLoginButton('GOOGLE')}

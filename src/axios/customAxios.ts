@@ -28,24 +28,25 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-customAxios.interceptors.request.use(async config => {
-  const token = await getAccessToken();
-  console.log('Current access token:', config.url);
-  console.log(config.headers);
+// 로그인 전에 호출하는 API: access token을 붙이지 않는다
+const PUBLIC_PATHS = [
+  '/auth/google',
+  '/auth/apple',
+  '/auth/token/reissue',
+  '/users/verify',
+  '/app/version',
+];
 
-  // /auth로 시작하거나 /verify로 시작하는 요청은 토큰을 포함하지 않음
+customAxios.interceptors.request.use(async config => {
   if (
-    (config.url?.startsWith(`${API_PREFIX}/auth`) &&
-      !config.url?.startsWith(`${API_PREFIX}/auth/withdraw`)) ||
-    config.url?.startsWith(`${API_PREFIX}/users/verify`)
+    PUBLIC_PATHS.some(path => config.url?.startsWith(`${API_PREFIX}${path}`))
   ) {
     return config;
   }
 
+  const token = await getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
-  } else {
-    console.warn('No access token found, request will proceed without it.');
   }
 
   return config;
@@ -66,32 +67,26 @@ customAxios.interceptors.response.use(
 
     const isTokenError = error.response?.status === 401;
 
-    console.error('Axios error:', {
-      message: error.message,
-      status: error.response?.status,
-      data: reponseData,
-      config: originalRequest,
-    });
+    // 요청 config에는 Authorization 헤더가 있으므로 절대 통째로 로그에 남기지 않는다
+    console.warn(
+      `[API] ${error.response?.status ?? 'NETWORK'} ${
+        originalRequest?.method
+      } ${originalRequest?.url}`,
+    );
 
-    console.log('isTokenError:', isTokenError);
-    if (isTokenError) {
-      const errorCode = reponseData?.detail.code;
+    if (isTokenError && originalRequest) {
+      // detail이 객체가 아닌 문자열로 올 때도 있다 (예: 토큰 재발급 실패)
+      const errorCode = reponseData?.detail?.code;
 
       if (errorCode === 'JWT_VALIDATE_ERROR') {
-        console.warn(
-          'JWT_VALIDATE_ERROR: Refresh token also invalid. Clearing queue and aborting.',
-        );
-
-        failedQueue = []; // 큐 비우기
-        isRefreshing = false; // 플래그 초기화
+        // 대기 중이던 요청들도 실패로 끝내야 영원히 pending 되지 않는다
+        processQueue(error, null);
+        isRefreshing = false;
 
         return handleAuthFailure(error); // 재시도 없이 바로 실패 처리
       }
 
-      console.log('errorCode:', errorCode);
       if (errorCode === 'JWT_VERIFY_EXPIRED') {
-        console.warn('Token expired, attempting to refresh token...');
-
         if (originalRequest._retry) {
           return handleAuthFailure(error);
         }
@@ -100,7 +95,6 @@ customAxios.interceptors.response.use(
 
         const refreshToken = await getRefreshToken();
         if (!refreshToken) {
-          console.warn('No refresh token available.');
           return handleAuthFailure(error);
         }
 
@@ -128,11 +122,11 @@ customAxios.interceptors.response.use(
             },
           );
 
-          const newAccessToken = res.headers['authorization']?.replace(
+          const newAccessToken = res.headers.authorization?.replace(
             'Bearer ',
             '',
           );
-          const newRefreshToken = res.headers['refreshtoken']?.replace(
+          const newRefreshToken = res.headers.refreshtoken?.replace(
             'RefreshToken ',
             '',
           );

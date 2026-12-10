@@ -5,5 +5,6 @@ export {
   getRefreshToken,
   deleteTokens,
 } from './token';
-export {login, logout, validateAccessToken, refreshAccessToken} from './auth';
-export {loginWithGoogle} from './google';
+export { login, logout, validateAccessToken } from './auth';
+export { socialLogin } from './social';
+export type { SocialLoginResult } from './social';

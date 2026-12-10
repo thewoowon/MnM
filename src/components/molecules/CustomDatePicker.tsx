@@ -22,7 +22,6 @@ export default function CustomDatePicker({
   containerHeight,
 }: CustomDatePickerProps) {
   const ITEM_HEIGHT = 40;
-  const VISIBLE_COUNT = values.length >= 5 ? 5 : values.length;
   const CONTAINER_HEIGHT = containerHeight || 120;
 
   const [selectedIndex, setSelectedIndex] = useState(0);

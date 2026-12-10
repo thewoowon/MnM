@@ -1,5 +1,5 @@
 // components/form/NumberInput.tsx
-import React, {useState} from 'react';
+import React from 'react';
 import {
   View,
   TextInput,
@@ -41,7 +41,6 @@ const BaseNumberInput: React.FC<NumberInputProps> = ({
   iconSize = 20,
 }) => {
   const {colors, spacing, fontSize} = useTheme();
-  const [focused, setFocused] = useState(false);
 
   const handleChangeText = (text: string) => {
     const num = parseInt(text.replace(/[^0-9]/g, ''), 10) || 0;
@@ -93,8 +92,6 @@ const BaseNumberInput: React.FC<NumberInputProps> = ({
           value={value.toString()}
           keyboardType="numeric"
           onChangeText={handleChangeText}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
           placeholder={placeholder}
           style={[
             styles.input,

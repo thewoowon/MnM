@@ -1,5 +1,5 @@
 // components/form/Input.tsx
-import React, {useState} from 'react';
+import React from 'react';
 import {
   TextInput,
   View,
@@ -8,7 +8,7 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import {useTheme} from '../../../contexts/ThemeContext';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 type InputProps = TextInputProps & {
   icon?: React.ReactNode;
@@ -16,8 +16,8 @@ type InputProps = TextInputProps & {
   inputStyle?: StyleProp<TextStyle>;
 };
 
-const BaseDecoInput: React.FC<InputProps> = ({style, ...props}) => {
-  const {colors, spacing, borderRadius, fontSize} = useTheme();
+const BaseDecoInput: React.FC<InputProps> = ({ style, ...props }) => {
+  const { colors, spacing, borderRadius, fontSize } = useTheme();
 
   return (
     <View
@@ -35,7 +35,8 @@ const BaseDecoInput: React.FC<InputProps> = ({style, ...props}) => {
           gap: spacing.sm,
         },
         props.boxStyle || {},
-      ]}>
+      ]}
+    >
       {props.icon && props.icon}
       <TextInput
         {...props}

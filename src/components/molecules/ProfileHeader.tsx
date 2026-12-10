@@ -1,7 +1,7 @@
-import {View} from 'react-native';
+import { View } from 'react-native';
 
 const AppText = () => {
-  return <View></View>;
+  return <View />;
 };
 
 export default AppText;

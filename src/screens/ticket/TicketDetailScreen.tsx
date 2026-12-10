@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useToast } from '@contexts/ToastContext';
 import {
   ActivityIndicator,
   Image,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { format } from 'date-fns';
+import { parseServerDate } from '@utils/date';
 import customAxios from '@axios/customAxios';
 import { API_PREFIX } from '@env';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,29 +23,31 @@ import ImageMaskViewer from '@components/molecules/ImageMaskViewer';
 
 const TicketDetailScreen = ({ navigation, route }: any) => {
   const { ticketId } = route.params;
-  const { colors, scale } = useTheme();
+  const { colors } = useTheme();
+  const { showToast } = useToast();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const formattedDate = format(new Date(), 'yyyy년 M월 d일');
 
-  const loadTicket = async () => {
+  const loadTicket = React.useCallback(async () => {
     try {
       const response = await customAxios.get(
         `${API_PREFIX}/tickets/${ticketId}`,
       );
-      console.log('Fetched ticket detail:', response.data);
       setTicket(response.data);
-      setIsLoading(false);
     } catch (error) {
-      console.error('Error loading content:', error);
+      console.warn('[TicketDetail] load failed');
+      showToast('티켓을 불러오지 못했어요.', 'error');
+    } finally {
+      setIsLoading(false);
     }
-  };
+  }, [ticketId, showToast]);
 
   useFocusEffect(
     React.useCallback(() => {
       loadTicket();
-    }, []),
+    }, [loadTicket]),
   );
 
   return (
@@ -105,6 +109,22 @@ const TicketDetailScreen = ({ navigation, route }: any) => {
               조금만 기다려주세요
             </Text>
           </View>
+        ) : !ticket ? (
+          <View
+            style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}
+          >
+            <Text
+              style={{
+                color: '#F8F5CC',
+                fontSize: 16,
+                fontFamily: 'GalmuriMono9',
+                lineHeight: 24,
+                textAlign: 'center',
+              }}
+            >
+              티켓을 불러오지 못했어요.
+            </Text>
+          </View>
         ) : (
           <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled">
@@ -140,7 +160,7 @@ const TicketDetailScreen = ({ navigation, route }: any) => {
                       <Text style={styles.dateText}>
                         {ticket
                           ? format(
-                              new Date(ticket?.created_at),
+                              parseServerDate(ticket.created_at),
                               'yyyy년 M월 d일',
                             )
                           : formattedDate}

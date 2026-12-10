@@ -2,13 +2,13 @@ import {
   LeftArrowIcon,
   MenuIcon,
   RightArrowIcon,
-  XIcon,
   ImageIcon,
   BetweenIcon,
 } from '@components/Icons';
 import { useTheme } from '@contexts/ThemeContext';
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Dimensions,
   Image,
   Pressable,
@@ -26,6 +26,7 @@ import Header from '@components/layout/Header';
 import { Ticket } from '../../type/ticket';
 import { useFocusEffect } from '@react-navigation/native';
 import { format, getYear, getMonth } from 'date-fns';
+import { parseServerDate } from '@utils/date';
 import Svg, {
   Defs,
   Rect,
@@ -38,28 +39,33 @@ import Svg, {
 } from 'react-native-svg';
 
 const TicketScreen = ({ navigation, route }: any) => {
-  const { colors, scale } = useTheme();
+  const { colors } = useTheme();
   const [allTickets, setAllTickets] = useState<Ticket[]>([]);
   const [displayType, setDisplayType] = useState<'image' | 'list'>('list');
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(new Date().getMonth() + 1);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   const { width: screenWidth } = Dimensions.get('window');
 
   const loadTickets = async () => {
     try {
       const response = await customAxios.get(`${API_PREFIX}/tickets/`);
-      console.log('Fetched tickets:', response.data);
       setAllTickets(response.data);
+      setHasError(false);
     } catch (error) {
-      console.error('Error loading content:', error);
+      console.warn('[Ticket] load failed');
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   // 현재 선택된 연도와 월에 해당하는 티켓만 필터링
   const filteredTickets = allTickets.filter(ticket => {
-    const createdAt = new Date(ticket.created_at);
+    const createdAt = parseServerDate(ticket.created_at);
     const ticketYear = getYear(createdAt);
     const ticketMonth = getMonth(createdAt) + 1; // getMonth()는 0-11 반환하므로 +1
 
@@ -68,6 +74,7 @@ const TicketScreen = ({ navigation, route }: any) => {
 
   // 이전 달로 이동
   const handlePrevMonth = () => {
+    setCurrentImageIndex(0);
     if (month === 1) {
       setMonth(12);
       setYear(year - 1);
@@ -78,6 +85,7 @@ const TicketScreen = ({ navigation, route }: any) => {
 
   // 다음 달로 이동
   const handleNextMonth = () => {
+    setCurrentImageIndex(0);
     if (month === 12) {
       setMonth(1);
       setYear(year + 1);
@@ -161,7 +169,29 @@ const TicketScreen = ({ navigation, route }: any) => {
             </Pressable>
           </View>
         </View>
-        {displayType === 'list' && (
+        {isLoading || hasError || filteredTickets.length === 0 ? (
+          <View style={styles.emptyBox}>
+            {isLoading ? (
+              <ActivityIndicator color="#F8F5CC" />
+            ) : hasError ? (
+              <>
+                <Text style={styles.emptyText}>
+                  보관한 영화를 불러오지 못했어요.
+                </Text>
+                <Pressable onPress={loadTickets}>
+                  <Text style={[styles.emptyText, styles.retryText]}>
+                    다시 시도
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={styles.emptyText}>
+                {`${month}월에 보관한 영화가 없어요.\n일기를 쓰고 오늘의 영화를 보관해보세요.`}
+              </Text>
+            )}
+          </View>
+        ) : null}
+        {!isLoading && !hasError && displayType === 'list' && (
           <ScrollView style={{ flex: 1 }}>
             <View
               style={{
@@ -175,7 +205,7 @@ const TicketScreen = ({ navigation, route }: any) => {
               }}
             >
               {filteredTickets.map((ticket, index) => {
-                const createdAt = new Date(ticket.created_at);
+                const createdAt = parseServerDate(ticket.created_at);
                 const formattedDate = format(createdAt, 'd일');
                 return (
                   <Pressable
@@ -187,7 +217,7 @@ const TicketScreen = ({ navigation, route }: any) => {
                         },
                       });
                     }}
-                    key={index}
+                    key={ticket.id}
                     style={{
                       flex: 1,
                       position: 'relative',
@@ -288,7 +318,10 @@ const TicketScreen = ({ navigation, route }: any) => {
             </View>
           </ScrollView>
         )}
-        {displayType === 'image' && (
+        {!isLoading &&
+          !hasError &&
+          filteredTickets.length > 0 &&
+          displayType === 'image' && (
           <View style={{ flex: 1, paddingTop: 40 }}>
             <Carousel
               loop={false}
@@ -297,7 +330,7 @@ const TicketScreen = ({ navigation, route }: any) => {
               data={filteredTickets}
               onSnapToItem={index => setCurrentImageIndex(index)}
               renderItem={({ item: ticket, index }) => {
-                const createdAt = new Date(ticket.created_at);
+                const createdAt = parseServerDate(ticket.created_at);
                 const formattedDate = format(createdAt, 'd일');
                 return (
                   <Pressable
@@ -456,6 +489,23 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontFamily: 'GalmuriMono9',
     letterSpacing: -0.1,
+  },
+  emptyBox: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+    paddingBottom: 80,
+  },
+  emptyText: {
+    color: '#F8F5CC',
+    fontSize: 14,
+    lineHeight: 22,
+    fontFamily: 'GalmuriMono9',
+    textAlign: 'center',
+  },
+  retryText: {
+    textDecorationLine: 'underline',
   },
   monthFormatText: {
     color: '#F8F5CC',

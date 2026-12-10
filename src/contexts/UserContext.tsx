@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  ReactNode,
+} from 'react';
 
 type User = {
   email: string;
@@ -21,13 +27,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUserState] = useState<User | null>(null);
   const [isGuest, setIsGuest] = useState<boolean>(false);
 
-  const setUser = (userData: User) => {
+  const setUser = useCallback((userData: User) => {
     setUserState(userData);
-  };
+  }, []);
 
-  const resetUser = () => {
+  const resetUser = useCallback(() => {
     setUserState(null);
-  };
+  }, []);
 
   const isLoggedIn = !!user?.email;
 

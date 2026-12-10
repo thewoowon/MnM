@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -40,13 +40,13 @@ const MainSelectScreen = ({ navigation, route }: any) => {
   const [value, setValue] = useState<ButtonType | null>(null);
   const { form, setForm } = useForm();
 
-  const nextStep = () => {
+  const nextStep = useCallback(() => {
     if (!value || value.length === 0) {
       return;
     }
     setForm({ ...form, value: VALUE_MAP[value] });
     navigation.navigate('MainResultScreen');
-  };
+  }, [value, form, setForm, navigation]);
 
   const handleValueSelect = (type: ButtonType) => {
     setValue(type);
@@ -61,7 +61,7 @@ const MainSelectScreen = ({ navigation, route }: any) => {
 
       return () => clearTimeout(timer);
     }
-  }, [value]);
+  }, [value, nextStep]);
 
   return (
     <View
@@ -78,11 +78,7 @@ const MainSelectScreen = ({ navigation, route }: any) => {
         translucent={false}
       />
       <SafeAreaView style={[styles.backgroundStyle]}>
-        <Header
-          title=""
-          onPress={() => navigation.goBack()}
-          isBack={true}
-        />
+        <Header title="" onPress={() => navigation.goBack()} isBack={true} />
         <View style={{ flex: 1 }}>
           <View
             style={{

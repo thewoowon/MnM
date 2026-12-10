@@ -11,20 +11,20 @@ import {
   View,
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
-import { parseISO, format } from 'date-fns';
+import { format } from 'date-fns';
 import customAxios from '@axios/customAxios';
 import { API_PREFIX } from '@env';
-import PrimaryButton from '@components/atoms/buttons/PrimaryButton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Movie from '../../type/movie';
 import { useForm } from '@contexts/FormContext';
-import { useFocusEffect, CommonActions } from '@react-navigation/native';
+import { CommonActions } from '@react-navigation/native';
+import { useToast } from '@contexts/ToastContext';
 import LeftTextHeader from '@components/layout/LeftTextHeader';
 import { BookMarkIcon, RefreshIcon } from '@components/Icons';
 import ImageMaskViewer from '@components/molecules/ImageMaskViewer';
 
 const MainResultScreen = ({ navigation, route }: any) => {
-  const { colors, scale } = useTheme();
+  const { colors } = useTheme();
   const [response, setResponse] = useState<{
     explanation: string;
     movies: Movie[];
@@ -34,49 +34,80 @@ const MainResultScreen = ({ navigation, route }: any) => {
     movies: [],
     keywords: [],
   });
-  const { form, setForm, resetForm } = useForm();
+  const { form } = useForm();
   const [movieIndex, setMovieIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { showToast } = useToast();
 
   // YYYY년 M월 d일
   const formattedDate = format(new Date(), 'yyyy년 M월 d일');
 
   const fetchMovies = async () => {
-    if (!form) return;
+    setIsLoading(true);
+    setHasError(false);
     try {
-      const response = await customAxios.post(
-        `${API_PREFIX}/movies/recommend`,
-        {
-          diary_content: form.diary,
-          purpose: form.value,
-          top_k: 3,
-        },
-      );
-      setResponse(response.data);
-      setIsLoading(false);
+      if (!form) {
+        throw new Error('추천에 필요한 입력값이 없습니다.');
+      }
+      const res = await customAxios.post(`${API_PREFIX}/movies/recommend`, {
+        diary_content: form.diary,
+        purpose: form.value,
+        top_k: 3,
+      });
+      setResponse(res.data);
+      setMovieIndex(0);
     } catch (error) {
-      console.error('Error fetching recommended movies:', error);
+      console.warn('[MainResult] recommend failed');
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const saveTicket = async (movie: Movie) => {
+  // 화면에 처음 들어왔을 때 한 번만 추천받는다.
+  // (포커스마다 다시 부르면 다른 화면에 갔다 올 때 추천 결과가 바뀐다)
+  useEffect(() => {
+    fetchMovies();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const currentMovie: Movie | undefined = response.movies[movieIndex];
+
+  /** 저장이 끝난 뒤에 티켓 목록으로 이동한다 (먼저 이동하면 새 티켓이 목록에 안 보일 수 있음) */
+  const saveTicketAndGoToList = async () => {
+    if (!currentMovie || isSaving) return;
+    setIsSaving(true);
     try {
       await customAxios.post(`${API_PREFIX}/tickets/`, {
-        movie_id: movie.id,
+        movie_id: currentMovie.id,
         purpose: form?.value || '',
         explanation: response.explanation,
         comment: '',
       });
     } catch (error) {
-      console.error('Error saving movie to tickets:', error);
+      console.warn('[MainResult] save ticket failed');
+      showToast('보관에 실패했어요. 다시 시도해주세요.', 'error');
+      setIsSaving(false);
+      return;
     }
+    setIsSaving(false);
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [
+          {
+            name: 'Ticket',
+            state: {
+              routes: [{ name: 'TicketScreen' }],
+              index: 0,
+            },
+          },
+        ],
+      }),
+    );
   };
-
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchMovies();
-    }, []),
-  );
 
   return (
     <View
@@ -137,6 +168,22 @@ const MainResultScreen = ({ navigation, route }: any) => {
               조금만 기다려주세요
             </Text>
           </View>
+        ) : hasError ? (
+          <View
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 20,
+            }}
+          >
+            <Text style={styles.errorText}>
+              영화를 불러오지 못했어요.{'\n'}잠시 후 다시 시도해주세요.
+            </Text>
+            <Pressable style={styles.retryButton} onPress={fetchMovies}>
+              <Text style={styles.retryButtonText}>다시 시도</Text>
+            </Pressable>
+          </View>
         ) : (
           <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled">
@@ -185,7 +232,9 @@ const MainResultScreen = ({ navigation, route }: any) => {
                           alignItems: 'center',
                         }}
                       >
-                        <ImageMaskViewer movie={response.movies[movieIndex]} />
+                        {currentMovie && (
+                          <ImageMaskViewer movie={currentMovie} />
+                        )}
                       </View>
                     </View>
                   )}
@@ -208,6 +257,7 @@ const MainResultScreen = ({ navigation, route }: any) => {
                           gap: 6,
                           backgroundColor: '#404040',
                         }}
+                        disabled={response.movies.length === 0}
                         onPress={() => {
                           const nextIndex =
                             (movieIndex + 1) % response.movies.length;
@@ -227,23 +277,8 @@ const MainResultScreen = ({ navigation, route }: any) => {
                           gap: 6,
                           backgroundColor: '#E03A31',
                         }}
-                        onPress={() => {
-                          saveTicket(response.movies[movieIndex]);
-                          navigation.dispatch(
-                            CommonActions.reset({
-                              index: 0,
-                              routes: [
-                                {
-                                  name: 'Ticket',
-                                  state: {
-                                    routes: [{ name: 'TicketScreen' }],
-                                    index: 0,
-                                  },
-                                },
-                              ],
-                            }),
-                          );
-                        }}
+                        disabled={!currentMovie || isSaving}
+                        onPress={saveTicketAndGoToList}
                       >
                         <BookMarkIcon color="#FFFFFF" />
                         <Text
@@ -279,6 +314,23 @@ const MainResultScreen = ({ navigation, route }: any) => {
 };
 
 const styles = StyleSheet.create({
+  errorText: {
+    color: '#F8F5CC',
+    fontSize: 16,
+    fontFamily: 'GalmuriMono9',
+    lineHeight: 24,
+    textAlign: 'center',
+  },
+  retryButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    backgroundColor: '#E03A31',
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: 'GalmuriMono9',
+  },
   container: {
     flex: 1,
   },

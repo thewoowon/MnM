@@ -1,5 +1,5 @@
 // contexts/ModalContext.tsx
-import React, {createContext, useContext, useState} from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
 
 type ModalContextType = {
   isVisible: boolean;
@@ -11,26 +11,27 @@ type ModalContextType = {
 
 const ModalContext = createContext<ModalContextType | undefined>(undefined);
 
-export const ModalProvider = ({children}: {children: React.ReactNode}) => {
+export const ModalProvider = ({ children }: { children: React.ReactNode }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [message, setMessage] = useState('');
   const [onConfirm, setOnConfirm] = useState<() => void>();
 
-  const showModal = (msg: string, confirmCallback?: () => void) => {
+  const showModal = useCallback((msg: string, confirmCallback?: () => void) => {
     setMessage(msg);
     setOnConfirm(() => confirmCallback);
     setIsVisible(true);
-  };
+  }, []);
 
-  const hideModal = () => {
+  const hideModal = useCallback(() => {
     setIsVisible(false);
     setMessage('');
     setOnConfirm(undefined);
-  };
+  }, []);
 
   return (
     <ModalContext.Provider
-      value={{isVisible, message, onConfirm, showModal, hideModal}}>
+      value={{ isVisible, message, onConfirm, showModal, hideModal }}
+    >
       {children}
     </ModalContext.Provider>
   );

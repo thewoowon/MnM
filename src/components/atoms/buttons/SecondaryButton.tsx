@@ -1,7 +1,7 @@
 // components/atoms/SecondaryButton.tsx
 import React from 'react';
-import {Text, Pressable, ViewStyle, TextStyle, View} from 'react-native';
-import {useTheme} from '../../../contexts/ThemeContext';
+import { Text, Pressable, ViewStyle, TextStyle } from 'react-native';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 type Props = {
   icon?: React.ReactNode;
@@ -22,7 +22,7 @@ const SecondaryButton: React.FC<Props> = ({
   textStyle,
   fullWidth = false,
 }) => {
-  const {colors, spacing, borderRadius, fontSize} = useTheme();
+  const { colors, spacing, borderRadius, fontSize } = useTheme();
 
   return (
     <Pressable
@@ -43,7 +43,8 @@ const SecondaryButton: React.FC<Props> = ({
           gap: spacing.xs,
         },
         style,
-      ]}>
+      ]}
+    >
       {icon && icon}
       <Text
         style={[
@@ -53,7 +54,8 @@ const SecondaryButton: React.FC<Props> = ({
             fontWeight: 'bold',
           },
           textStyle,
-        ]}>
+        ]}
+      >
         {title}
       </Text>
     </Pressable>

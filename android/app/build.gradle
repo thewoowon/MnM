@@ -102,10 +102,14 @@ android {
             keyPassword 'android'
         }
         release {
-            storeFile file(MYAPP_UPLOAD_STORE_FILE)
-            storePassword MYAPP_UPLOAD_STORE_PASSWORD
-            keyAlias MYAPP_UPLOAD_KEY_ALIAS
-            keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+            // MNM_ 접두어: ~/.gradle/gradle.properties 의 다른 앱 MYAPP_UPLOAD_* 값이
+            // 프로젝트 값을 덮어써서 엉뚱한 키로 서명되는 것을 막는다.
+            if (project.hasProperty('MNM_UPLOAD_STORE_FILE')) {
+                storeFile file(MNM_UPLOAD_STORE_FILE)
+                storePassword MNM_UPLOAD_STORE_PASSWORD
+                keyAlias MNM_UPLOAD_KEY_ALIAS
+                keyPassword MNM_UPLOAD_KEY_PASSWORD
+            }
         }
     }
     buildTypes {

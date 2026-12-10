@@ -21,7 +21,10 @@
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
-
+        </intent-filter>
+        <!-- 구글 로그인 리다이렉트. LAUNCHER 와 같은 필터에 두면 data(scheme) 조건 때문에
+             앱 아이콘 실행 인텐트가 매칭되지 않는다. -->
+        <intent-filter>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />

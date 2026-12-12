@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -91,6 +91,15 @@ const MainScreen = ({ navigation, route }: any) => {
     navigation.navigate('MainSelectScreen');
   };
 
+  // 키보드가 올라오면 입력창이 보이도록 맨 아래로 스크롤한다
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => sub.remove();
+  }, []);
+
   useEffect(() => {
     loadContent();
     resetForm();
@@ -106,9 +115,7 @@ const MainScreen = ({ navigation, route }: any) => {
         },
       ]}
     >
-      <StatusBar
-        barStyle="dark-content"
-      />
+      <StatusBar barStyle="dark-content" />
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <SafeAreaView style={[styles.backgroundStyle]}>
           <View
@@ -139,8 +146,14 @@ const MainScreen = ({ navigation, route }: any) => {
               <ProfileIcon />
             </Pressable>
           </View>
+          {/* 하단 버튼도 KeyboardAvoidingView 안에 둬야 키보드 위로 올라온다.
+              밖에 두면 iPhone에서 일기를 쓰는 동안 키보드에 가려 '티켓' 버튼을 누를 수 없다. */}
           <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <ScrollView
+              ref={scrollRef}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <View
                 style={{
                   flex: 1,
@@ -213,49 +226,15 @@ const MainScreen = ({ navigation, route }: any) => {
                 </View>
               </View>
             </ScrollView>
-          </KeyboardAvoidingView>
-          <View
-            style={{
-              paddingHorizontal: 20,
-              paddingBottom: 20,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <Pressable
+            <View
               style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
                 paddingHorizontal: 20,
-                paddingVertical: 10,
-                gap: 6,
-                backgroundColor: hasContents ? '#E03A31' : 'transparent',
+                paddingBottom: 20,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
               }}
-              disabled={!hasContents || isSubmitting}
-              onPress={nextStep}
             >
-              {isSubmitting ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <>
-                  <Text
-                    style={{
-                      color: hasContents ? '#FFFFFF' : '#737373',
-                      fontSize: 14,
-                      fontFamily: 'GalmuriMono9',
-                    }}
-                  >
-                    티켓
-                  </Text>
-                  <RightArrowIcon
-                    color={hasContents ? '#FFFFFF' : '#737373'}
-                  />
-                </>
-              )}
-            </Pressable>
-            {hasContents && (
               <Pressable
                 style={{
                   flexDirection: 'row',
@@ -264,22 +243,56 @@ const MainScreen = ({ navigation, route }: any) => {
                   paddingHorizontal: 20,
                   paddingVertical: 10,
                   gap: 6,
-                  backgroundColor: '#1C1917',
+                  backgroundColor: hasContents ? '#E03A31' : 'transparent',
                 }}
-                onPress={saveDraft}
+                disabled={!hasContents || isSubmitting}
+                onPress={nextStep}
               >
-                <Text
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: 14,
-                    fontFamily: 'GalmuriMono9',
-                  }}
-                >
-                  임시 저장
-                </Text>
+                {isSubmitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Text
+                      style={{
+                        color: hasContents ? '#FFFFFF' : '#737373',
+                        fontSize: 14,
+                        fontFamily: 'GalmuriMono9',
+                      }}
+                    >
+                      티켓
+                    </Text>
+                    <RightArrowIcon
+                      color={hasContents ? '#FFFFFF' : '#737373'}
+                    />
+                  </>
+                )}
               </Pressable>
-            )}
-          </View>
+              {hasContents && (
+                <Pressable
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    paddingHorizontal: 20,
+                    paddingVertical: 10,
+                    gap: 6,
+                    backgroundColor: '#1C1917',
+                  }}
+                  onPress={saveDraft}
+                >
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 14,
+                      fontFamily: 'GalmuriMono9',
+                    }}
+                  >
+                    임시 저장
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </TouchableWithoutFeedback>
     </View>
